@@ -24,21 +24,129 @@ class CalculatorScreen extends StatefulWidget {
 class _CalculatorScreenState extends State<CalculatorScreen> {
   String display = "0";
 
+  String currentInput = "";
+  double? firstValue;
+  String? op; // "+", "-", "*", "/"
+  bool justComputed = false;
+
+  bool _isDigit(String s) => RegExp(r'^\d$').hasMatch(s);
+
+  String _format(double v) {
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toString();
+  }
+
+  void _resetAll() {
+    display = "0";
+    currentInput = "";
+    firstValue = null;
+    op = null;
+    justComputed = false;
+  }
+
   void onButtonTap(String label) {
     setState(() {
-      // Starter behavior: just show whatever was tapped
-      display = label;
+      // Start fresh if user taps a digit after "="
+      if (justComputed && _isDigit(label)) {
+        _resetAll();
+      }
+
+      // Digits 0-9
+      if (_isDigit(label)) {
+        if (currentInput == "0") {
+          currentInput = label;
+        } else {
+          currentInput += label;
+        }
+        display = currentInput.isEmpty ? "0" : currentInput;
+        return;
+      }
+
+      // Operators (map UI symbol -> internal op)
+      if (label == "+") return _handleOperator("+");
+      if (label == "-") return _handleOperator("-");
+      if (label == "×") return _handleOperator("*");
+      if (label == "÷") return _handleOperator("/");
+
+      // Equals
+      if (label == "=") return _handleEquals();
+
+      // Placeholders for features we’ll implement next commits
+      if (label == "AC" || label == "C" || label == "±") return;
     });
   }
 
-  Widget calcButton(String label, {bool isOperator = false}) {
+  void _handleOperator(String newOp) {
+    final cur = double.tryParse(currentInput);
+
+    // If no number typed and no firstValue yet, ignore operator
+    if (cur == null && firstValue == null) return;
+
+    // Store first operand if needed
+    if (firstValue == null) {
+      firstValue = cur ?? 0.0;
+      op = newOp;
+      currentInput = "";
+      justComputed = false;
+      display = _format(firstValue!);
+      return;
+    }
+
+    // If we already have first + op and a second number typed, compute now
+    if (op != null && currentInput.isNotEmpty) {
+      final second = double.tryParse(currentInput);
+      if (second == null) return;
+
+      final result = _compute(firstValue!, second, op!);
+      firstValue = result;
+      display = _format(result);
+      currentInput = "";
+    }
+
+    // Set/replace operator
+    op = newOp;
+    justComputed = false;
+  }
+
+  void _handleEquals() {
+    final second = double.tryParse(currentInput);
+    if (firstValue == null || op == null || second == null) return;
+
+    final result = _compute(firstValue!, second, op!);
+    display = _format(result);
+
+    // Allow continuing from result
+    currentInput = _format(result);
+    firstValue = null;
+    op = null;
+    justComputed = true;
+  }
+
+  double _compute(double a, double b, String op) {
+    switch (op) {
+      case "+":
+        return a + b;
+      case "-":
+        return a - b;
+      case "*":
+        return a * b;
+      case "/":
+        return a / b;
+      default:
+        return b;
+    }
+  }
+
+  Widget calcButton(String label, {bool isOperator = false, bool isWide = false}) {
     return Expanded(
+      flex: isWide ? 2 : 1,
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 18),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            backgroundColor: isOperator ? Colors.blueGrey : null,
           ),
           onPressed: () => onButtonTap(label),
           child: Text(
@@ -61,7 +169,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Display
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -72,8 +179,6 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               ),
             ),
             const Divider(height: 1),
-
-            // Buttons (4 columns)
             Expanded(
               child: Column(
                 children: [
@@ -102,25 +207,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
                     calcButton("+", isOperator: true),
                   ]),
                   Row(children: [
-                    Expanded(
-                      flex: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          onPressed: () => onButtonTap("0"),
-                          child: const Text(
-                            "0",
-                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ),
-                    ),
+                    calcButton("0", isWide: true),
                     calcButton("=", isOperator: true),
                   ]),
                 ],
