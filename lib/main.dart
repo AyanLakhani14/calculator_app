@@ -1,21 +1,42 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const CalculatorApp());
+void main() => runApp(const CalculatorRoot());
 
-class CalculatorApp extends StatelessWidget {
-  const CalculatorApp({super.key});
+/// Root holds theme state so the whole app theme updates.
+class CalculatorRoot extends StatefulWidget {
+  const CalculatorRoot({super.key});
+
+  @override
+  State<CalculatorRoot> createState() => _CalculatorRootState();
+}
+
+class _CalculatorRootState extends State<CalculatorRoot> {
+  bool darkMode = false;
 
   @override
   Widget build(BuildContext context) {
+    final theme = darkMode ? ThemeData.dark(useMaterial3: true) : ThemeData.light(useMaterial3: true);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const CalculatorScreen(),
+      theme: theme,
+      home: CalculatorScreen(
+        darkMode: darkMode,
+        onToggleTheme: () => setState(() => darkMode = !darkMode),
+      ),
     );
   }
 }
 
 class CalculatorScreen extends StatefulWidget {
-  const CalculatorScreen({super.key});
+  final bool darkMode;
+  final VoidCallback onToggleTheme;
+
+  const CalculatorScreen({
+    super.key,
+    required this.darkMode,
+    required this.onToggleTheme,
+  });
 
   @override
   State<CalculatorScreen> createState() => _CalculatorScreenState();
@@ -175,8 +196,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: const Text("Calculator")),
+      appBar: AppBar(
+        title: const Text("Calculator"),
+        actions: [
+          IconButton(
+            tooltip: "Toggle theme",
+            icon: Icon(widget.darkMode ? Icons.dark_mode : Icons.light_mode),
+            onPressed: widget.onToggleTheme,
+          ),
+        ],
+      ),
+      backgroundColor: scheme.surface,
       body: SafeArea(
         child: Column(
           children: [
@@ -255,8 +288,10 @@ class _AnimatedCalcButtonState extends State<AnimatedCalcButton> {
 
   @override
   Widget build(BuildContext context) {
-    final baseColor = widget.isOperator ? Colors.blueGrey : Colors.grey.shade300;
-    final pressedColor = widget.isOperator ? Colors.blueGrey.shade700 : Colors.grey.shade400;
+    final scheme = Theme.of(context).colorScheme;
+
+    final baseColor = widget.isOperator ? scheme.primary : scheme.surfaceVariant;
+    final pressedColor = widget.isOperator ? scheme.primaryContainer : scheme.surfaceVariant.withOpacity(0.75);
 
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -290,7 +325,7 @@ class _AnimatedCalcButtonState extends State<AnimatedCalcButton> {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w600,
-              color: widget.isOperator ? Colors.white : Colors.black,
+              color: widget.isOperator ? scheme.onPrimary : scheme.onSurface,
             ),
           ),
         ),
