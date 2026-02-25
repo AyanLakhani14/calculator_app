@@ -65,7 +65,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _resetAll();
       }
 
-      // Digits 0-9
+      // Digits
       if (_isDigit(label)) {
         if (currentInput == "0") {
           currentInput = label;
@@ -76,7 +76,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         return;
       }
 
-      // Operators (map UI symbol -> internal op)
+      // Operators
       if (label == "+") return _handleOperator("+");
       if (label == "-") return _handleOperator("-");
       if (label == "×") return _handleOperator("*");
@@ -85,11 +85,11 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       // Equals
       if (label == "=") return _handleEquals();
 
-      // C / AC feature
+      // C / AC
       if (label == "AC") return _allClear();
       if (label == "C") return _clearEntry();
 
-      // ± stays placeholder for a later feature commit
+      // ± placeholder (we’ll implement later)
       if (label == "±") return;
     });
   }
@@ -155,26 +155,19 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     }
   }
 
-  Widget calcButton(String label, {bool isOperator = false, bool isWide = false}) {
+  Widget calcButton(
+    String label, {
+    bool isOperator = false,
+    bool isWide = false,
+  }) {
     return Expanded(
       flex: isWide ? 2 : 1,
       child: Padding(
         padding: const EdgeInsets.all(6),
-        child: ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            backgroundColor: isOperator ? Colors.blueGrey : null,
-          ),
-          onPressed: () => onButtonTap(label),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-              color: isOperator ? Colors.white : null,
-            ),
-          ),
+        child: AnimatedCalcButton(
+          label: label,
+          isOperator: isOperator,
+          onTap: () => onButtonTap(label),
         ),
       ),
     );
@@ -235,6 +228,71 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class AnimatedCalcButton extends StatefulWidget {
+  final String label;
+  final bool isOperator;
+  final VoidCallback onTap;
+
+  const AnimatedCalcButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.isOperator = false,
+  });
+
+  @override
+  State<AnimatedCalcButton> createState() => _AnimatedCalcButtonState();
+}
+
+class _AnimatedCalcButtonState extends State<AnimatedCalcButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseColor = widget.isOperator ? Colors.blueGrey : Colors.grey.shade300;
+    final pressedColor = widget.isOperator ? Colors.blueGrey.shade700 : Colors.grey.shade400;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 18),
+          decoration: BoxDecoration(
+            color: _pressed ? pressedColor : baseColor,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _pressed
+                ? []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.12),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: widget.isOperator ? Colors.white : Colors.black,
+            ),
+          ),
         ),
       ),
     );
