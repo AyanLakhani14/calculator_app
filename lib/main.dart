@@ -44,6 +44,20 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
     justComputed = false;
   }
 
+  void _clearEntry() {
+    setState(() {
+      currentInput = "";
+      display = "0";
+      justComputed = false;
+    });
+  }
+
+  void _allClear() {
+    setState(() {
+      _resetAll();
+    });
+  }
+
   void onButtonTap(String label) {
     setState(() {
       // Start fresh if user taps a digit after "="
@@ -71,8 +85,12 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       // Equals
       if (label == "=") return _handleEquals();
 
-      // Placeholders for features we’ll implement next commits
-      if (label == "AC" || label == "C" || label == "±") return;
+      // C / AC feature
+      if (label == "AC") return _allClear();
+      if (label == "C") return _clearEntry();
+
+      // ± stays placeholder for a later feature commit
+      if (label == "±") return;
     });
   }
 
@@ -169,6 +187,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Display
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
@@ -179,6 +198,8 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
               ),
             ),
             const Divider(height: 1),
+
+            // Buttons
             Expanded(
               child: Column(
                 children: [
